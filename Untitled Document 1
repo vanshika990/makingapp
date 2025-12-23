@@ -1,0 +1,34 @@
+from flask import Flask, jsonify
+from markupsafe import escape
+import subprocess
+
+app = Flask(__name__)
+
+def git_cmd(cmd):
+    try:
+        return subprocess.check_output(cmd, stderr=subprocess.DEVNULL).decode().strip()
+    except Exception:
+        return "N/A"
+
+@app.route("/")
+def home():
+    commit_id = escape(git_cmd(["git", "rev-parse", "--short", "HEAD"]))
+    commit_msg = escape(git_cmd(["git", "log", "-1", "--pretty=%B"])).replace("\n", "<br>")
+
+    return f"""
+    <h1>Hello World</h1>
+    <p><b>Latest Git Commit ID:</b> {commit_id}</p>
+    <p><b>Latest Git Commit Message:</b><br>{commit_msg}</p>
+    """
+
+@app.route("/health")
+def health():
+    return jsonify({
+        "message": "Hello World",
+        "commit_id": git_cmd(["git", "rev-parse", "--short", "HEAD"]),
+        "commit_message": git_cmd(["git", "log", "-1", "--pretty=%B"])
+    })
+
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=5000)
+
